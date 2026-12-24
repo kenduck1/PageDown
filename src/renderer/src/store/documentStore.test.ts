@@ -7,6 +7,7 @@ beforeEach(() => {
   window.api = {
     openFile: vi.fn(),
     openPath: vi.fn(),
+    openDroppedFile: vi.fn(),
     saveFile: vi.fn(),
     getRecentFiles: vi.fn(),
     removeRecentFile: vi.fn(),
@@ -1151,7 +1152,13 @@ describe('useDocumentStore saveAs', () => {
 
     await useDocumentStore.getState().saveAs()
 
-    expect(window.api.saveFile).toHaveBeenCalledWith(null, '# Doc', null)
+    expect(window.api.saveFile).toHaveBeenCalledWith(
+      null,
+      '# Doc',
+      null,
+      // Only seeds the dialog's suggested name and folder.
+      '/tmp/original.md'
+    )
   })
 
   it('adopts the newly chosen path and clears the dirty flag', async () => {
@@ -1754,5 +1761,77 @@ describe('unsaved-document drafts', () => {
 
     expect(window.api.discardUnsavedDraft).toHaveBeenCalledWith('6'.repeat(32))
     expect(useDocumentStore.getState().filePath).toBe('/kept.md')
+  })
+})
+
+describe('reopening and cycling tabs', () => {
+  const store = (): ReturnType<typeof useDocumentStore.getState> => useDocumentStore.getState()
+
+  beforeEach(() => {
+    useDocumentStore.setState({ ...initialDocumentState, closedTabs: [] })
+  })
+
+  it('re-reads a saved document from disk, most recently closed first', async () => {
+    vi.mocked(window.api.openPath).mockImplementation(async (filePath) => ({
+      filePath,
+      content: `fresh ${filePath}`,
+      recoveredFromAutosave: false,
+      mtimeMs: 1
+    }))
+    store().loadDocument('/a.md', 'stale a')
+    store().loadDocument('/b.md', 'stale b')
+    store().closeTab(store().tabs[0].id)
+    store().closeTab(store().tabs[0].id)
+
+    expect(await store().reopenClosedTab()).toBe(true)
+    expect(store()).toMatchObject({ filePath: '/b.md', content: 'fresh /b.md' })
+    expect(await store().reopenClosedTab()).toBe(true)
+    expect(store().filePath).toBe('/a.md')
+    expect(await store().reopenClosedTab()).toBe(false)
+  })
+
+  it('brings a never-saved document back with its text, still marked unsaved', async () => {
+    store().updateContent('hours of work')
+    store().closeTab(store().activeTabId)
+    expect(store().content).toBe('')
+
+    expect(await store().reopenClosedTab()).toBe(true)
+    expect(store()).toMatchObject({ content: 'hours of work', isDirty: true, filePath: null })
+  })
+
+  it('does not remember an empty untitled tab', () => {
+    store().closeTab(store().activeTabId)
+    expect(store().closedTabs).toEqual([])
+  })
+
+  it('cycles through tabs and wraps at both ends', () => {
+    store().loadDocument('/a.md', 'a')
+    store().loadDocument('/b.md', 'b')
+    store().loadDocument('/c.md', 'c')
+    store().cycleTab(1)
+    expect(store().filePath).toBe('/a.md')
+    store().cycleTab(-1)
+    expect(store().filePath).toBe('/c.md')
+  })
+})
+
+describe('openDroppedFile', () => {
+  const file = new File([''], 'notes.md')
+
+  it('opens the file it was given', async () => {
+    vi.mocked(window.api.openDroppedFile).mockResolvedValue({
+      filePath: '/notes.md',
+      content: '# Notes',
+      recoveredFromAutosave: false,
+      mtimeMs: 1
+    })
+    expect(await useDocumentStore.getState().openDroppedFile(file)).toBe(true)
+    expect(useDocumentStore.getState().filePath).toBe('/notes.md')
+  })
+
+  it('says so when the file cannot be opened', async () => {
+    vi.mocked(window.api.openDroppedFile).mockResolvedValue(null)
+    expect(await useDocumentStore.getState().openDroppedFile(file)).toBe(false)
+    expect(useDocumentStore.getState().error).toBe('Could not open notes.md.')
   })
 })

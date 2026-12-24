@@ -44,6 +44,8 @@ function App(): React.JSX.Element {
       .filter((path): path is string => path !== null)
       .join('\0')
   )
+  const canReopenTab = useDocumentStore((state) => state.closedTabs.length > 0)
+  const hasMultipleTabs = useDocumentStore((state) => state.tabs.length > 1)
   const openFile = useDocumentStore((state) => state.openFile)
   const openPath = useDocumentStore((state) => state.openPath)
   const preferences = usePreferencesStore((state) => state.preferences)
@@ -121,11 +123,23 @@ function App(): React.JSX.Element {
       viewMode,
       splitLeftMode,
       splitFollowEnabled,
+      canReopenTab,
+      hasMultipleTabs,
       fileName: filePath ? (filePath.split(/[/\\]/).pop() ?? filePath) : null,
       isDirty,
       openFilePaths: openFilePathsKey ? openFilePathsKey.split('\0') : []
     })
-  }, [screen, viewMode, splitLeftMode, splitFollowEnabled, filePath, isDirty, openFilePathsKey])
+  }, [
+    screen,
+    viewMode,
+    splitLeftMode,
+    splitFollowEnabled,
+    canReopenTab,
+    hasMultipleTabs,
+    filePath,
+    isDirty,
+    openFilePathsKey
+  ])
 
   // Product-completeness audit Tier 3, C: the shortcuts reference used to be
   // reachable ONLY from inside EditorScreen -- both its `Mod-/` keydown
@@ -194,6 +208,25 @@ function App(): React.JSX.Element {
     }
   }, [])
 
+  // Dropping a .md file anywhere opens it, on every screen. Same phase and same
+  // reasoning as the effect above: an image dropped into the editor has already
+  // been handled there, and only Markdown files are looked at here.
+  useEffect(() => {
+    const handleDrop = (event: DragEvent): void => {
+      const files = Array.from(event.dataTransfer?.files ?? []).filter((file) =>
+        /\.(md|markdown)$/i.test(file.name)
+      )
+      if (files.length === 0) return
+      void (async () => {
+        for (const file of files) {
+          if (await useDocumentStore.getState().openDroppedFile(file)) goEditor()
+        }
+      })()
+    }
+    document.addEventListener('drop', handleDrop)
+    return () => document.removeEventListener('drop', handleDrop)
+  }, [goEditor])
+
   // The application-menu commands that are meaningful on EVERY screen, and
   // therefore cannot live in EditorScreen (which is unmounted on Home and
   // Settings). Everything document-scoped -- Save, Export, Find, view modes,
@@ -223,6 +256,14 @@ function App(): React.JSX.Element {
       void openPath(payload).then((loaded) => {
         if (loaded) goEditor()
       })
+    },
+    'file:reopenClosedTab': () => {
+      void useDocumentStore
+        .getState()
+        .reopenClosedTab()
+        .then((reopened) => {
+          if (reopened) goEditor()
+        })
     },
     'app:preferences': () => goSettings(),
     'app:shortcuts': () => openShortcutsHelp()

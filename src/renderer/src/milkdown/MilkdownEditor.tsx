@@ -17,6 +17,7 @@ import { buildEditorCommands, chooseSlashItem, type EditorCommands } from './edi
 import { createFindPlugin } from './find-plugin'
 import { createComposerTargetPlugin } from './composer-target-plugin'
 import { createDropImagePlugin, insertDroppedImages } from './drop-image'
+import { createPastePlugin } from './paste-plugin'
 import { createImageResolverPlugin } from './image-security'
 import { createSelectionPlugin, type SelectionSnapshot } from './selection-plugin'
 import { createSlashPlugin, type SlashSession } from './slash-plugin'
@@ -434,6 +435,7 @@ const MilkdownEditor = forwardRef<MilkdownEditorHandle, MilkdownEditorProps>(
       }
 
       const dropImageProse = $prose((ctx) => createDropImagePlugin(ctx, dropImageHandlers))
+      const pasteProse = $prose((ctx) => createPastePlugin(ctx, dropImageHandlers))
 
       // Publishes this mount's local-image resolver into ProseMirror plugin
       // state, where image-security.ts's node view reads it. Per-mount for
@@ -560,6 +562,7 @@ const MilkdownEditor = forwardRef<MilkdownEditorHandle, MilkdownEditorProps>(
         .use(composerTargetProse)
         .use(selectionProse)
         .use(dropImageProse)
+        .use(pasteProse)
         .use(imageResolverProse)
         .use(slashProse)
         .use(pageGuideProse)

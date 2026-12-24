@@ -90,9 +90,10 @@ the document's own frontmatter.
   (editor plus live paginated preview, side by side)
 - Formatting toolbar, a `/` slash palette for inserting blocks, and a
   selection bubble menu with full table row/column/alignment editing
+- Paste Markdown and get formatting; paste a URL over text and get a link
 - Find & Replace across whichever surface is live
 - Comments, stored inline in the Markdown with no sidecar file
-- Tabs, multi-window, an outline sidebar, word and character counts
+- Tabs (with reopen), multi-window, an outline sidebar, word and character counts
 
 **Layout**
 
@@ -110,7 +111,7 @@ the document's own frontmatter.
 - Syntax-highlighted code fences
 - Mermaid diagrams and KaTeX math
 - Image sizing (`![Logo](logo.png){width=50%}`) and drag-to-resize
-- Images by drag-and-drop or file picker
+- Images by paste, drag-and-drop or file picker
 
 **Output**
 

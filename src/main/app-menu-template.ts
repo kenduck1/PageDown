@@ -308,6 +308,14 @@ export function buildAppMenuTemplate(params: AppMenuTemplateParams): MenuItemCon
         enabled: documentOpen,
         click: clickCommand('file:closeTab')
       },
+      {
+        // Not gated on documentOpen: closing the last document and going Home
+        // is exactly when someone realises they still needed it.
+        label: 'Reopen Closed Tab',
+        accelerator: 'CmdOrCtrl+Shift+T',
+        enabled: state.canReopenTab,
+        click: clickCommand('file:reopenClosedTab')
+      },
       // Non-macOS convention puts Preferences under File (macOS puts it in
       // the application menu, built below) and ends File with Quit/Exit.
       ...(isMac
@@ -561,6 +569,20 @@ export function buildAppMenuTemplate(params: AppMenuTemplateParams): MenuItemCon
       // contradicting that policy, not extending it. Windows/Linux therefore
       // get a Window menu of just Minimize, which is more than many apps on
       // those platforms offer at all.
+      // Literal Control on every platform: Cmd+Tab is the macOS app switcher,
+      // and Ctrl+Tab is what browsers and editors use there too.
+      {
+        label: 'Next Tab',
+        accelerator: 'Control+Tab',
+        enabled: documentOpen && state.hasMultipleTabs,
+        click: clickCommand('view:nextTab')
+      },
+      {
+        label: 'Previous Tab',
+        accelerator: 'Control+Shift+Tab',
+        enabled: documentOpen && state.hasMultipleTabs,
+        click: clickCommand('view:previousTab')
+      },
       ...(isMac
         ? ([
             { role: 'zoom' },

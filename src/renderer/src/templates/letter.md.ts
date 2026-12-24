@@ -10,10 +10,13 @@
 // card away from it, to the point that templates.test.ts has a test whose
 // only job is asserting the two strings differ at all. Structure (date block,
 // sender block, salutation, two body paragraphs, sign-off) is untouched.
+//
+// The sender block uses hard breaks (trailing backslash). With soft ones the
+// whole address rendered on a single line.
 export const LETTER_TEMPLATE = `Month Day, Year
 
-Your Name
-Street Address
+Your Name\\
+Street Address\\
 City, State ZIP
 
 Dear Recipient Name,

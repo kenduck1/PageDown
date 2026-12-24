@@ -101,6 +101,16 @@ export interface DocumentTab {
  */
 export type SaveOutcome = 'saved' | 'reloaded' | 'cancelled' | 'error'
 
+/** What File > Reopen Closed Tab needs to bring a tab back. In memory only. */
+export interface ClosedTab {
+  filePath: string | null
+  /** Null for a document with a file: that is re-read from disk instead. */
+  content: string | null
+  isDirty: boolean
+}
+
+const MAX_CLOSED_TABS = 10
+
 interface DocumentStateValues {
   // content/filePath/isDirty always mirror the active tab (tabs.find(t =>
   // t.id === activeTabId)) -- kept in sync on every action that can change
@@ -175,6 +185,7 @@ interface DocumentStateValues {
   revision: number
   tabs: DocumentTab[]
   activeTabId: string
+  closedTabs: ClosedTab[]
 }
 
 interface DocumentState extends DocumentStateValues {
@@ -403,6 +414,17 @@ interface DocumentState extends DocumentStateValues {
   // EditorTabBar's close button into real navigation should decide whether
   // to prompt before calling this for a dirty tab.
   closeTab: (tabId: string) => void
+  /**
+   * Reopens the most recently closed tab. A saved document is re-read from
+   * disk through openPath; a never-saved one comes back from memory, so an
+   * accidental "Don't Save" is recoverable until the window closes. Resolves
+   * false when there was nothing to reopen or the file could not be read.
+   */
+  reopenClosedTab: () => Promise<boolean>
+  /** Moves to the tab one place along, wrapping at either end. */
+  cycleTab: (offset: 1 | -1) => void
+  /** Opens a Markdown file dropped on the window. */
+  openDroppedFile: (file: File) => Promise<boolean>
   switchTab: (tabId: string) => void
   // Moves an EXPLICIT tab to an explicit final position. `tabs` order is what
   // EditorTabBar renders, so this array IS the tab order -- there is no
@@ -644,7 +666,8 @@ export const initialDocumentState: DocumentStateValues = {
   exportNotice: null,
   revision: 0,
   tabs: [initialTab],
-  activeTabId: initialTab.id
+  activeTabId: initialTab.id,
+  closedTabs: []
 }
 
 function errorMessage(err: unknown): string {
@@ -716,7 +739,9 @@ async function runSave(forceSaveAs: boolean): Promise<SaveOutcome> {
     const result = await window.api.saveFile(
       forceSaveAs ? null : filePath,
       content,
-      forceSaveAs ? null : mtimeMs
+      forceSaveAs ? null : mtimeMs,
+      // Only a Save As has a name to suggest.
+      ...(forceSaveAs ? [filePath] : [])
     )
     if (result) {
       if (result.reloadedContent !== undefined) {
@@ -996,6 +1021,18 @@ export const useDocumentStore = create<DocumentState>()((set, get) => ({
       if (closingIndex === -1) return {}
 
       const remaining = state.tabs.filter((tab) => tab.id !== tabId)
+      const closedTab = state.tabs[closingIndex]
+      const closedTabs =
+        closedTab.filePath === null && closedTab.content === ''
+          ? state.closedTabs
+          : [
+              ...state.closedTabs,
+              {
+                filePath: closedTab.filePath,
+                content: closedTab.filePath === null ? closedTab.content : null,
+                isDirty: closedTab.isDirty
+              }
+            ].slice(-MAX_CLOSED_TABS)
 
       // Never leave zero tabs -- a closed last tab is replaced by a fresh
       // blank "Untitled" one rather than leaving no editor surface at all.
@@ -1003,6 +1040,7 @@ export const useDocumentStore = create<DocumentState>()((set, get) => ({
         const blank = createBlankTab()
         return {
           tabs: [blank],
+          closedTabs,
           activeTabId: blank.id,
           ...activeMirror(blank),
           error: null,
@@ -1013,7 +1051,7 @@ export const useDocumentStore = create<DocumentState>()((set, get) => ({
       // Closing a background tab doesn't change what's displayed -- no need
       // to touch the mirror fields or bump revision (no remount needed).
       if (state.activeTabId !== tabId) {
-        return { tabs: remaining }
+        return { tabs: remaining, closedTabs }
       }
 
       // The active tab was closed: activate its neighbor (the tab that
@@ -1022,6 +1060,7 @@ export const useDocumentStore = create<DocumentState>()((set, get) => ({
       const nextActive = remaining[Math.min(closingIndex, remaining.length - 1)]
       return {
         tabs: remaining,
+        closedTabs,
         activeTabId: nextActive.id,
         ...activeMirror(nextActive),
         error: null,
@@ -1046,6 +1085,27 @@ export const useDocumentStore = create<DocumentState>()((set, get) => ({
       next.splice(target, 0, moved)
       return { tabs: next }
     }),
+  reopenClosedTab: async () => {
+    const closed = get().closedTabs.at(-1)
+    if (!closed) return false
+    set((state) => ({ closedTabs: state.closedTabs.slice(0, -1) }))
+    if (closed.filePath !== null) return get().openPath(closed.filePath)
+    set((state) =>
+      openDocumentState(state, {
+        filePath: null,
+        content: closed.content ?? '',
+        startDirty: closed.isDirty,
+        mtimeMs: null,
+        reusePristine: true
+      })
+    )
+    return true
+  },
+  cycleTab: (offset) => {
+    const { tabs, activeTabId } = get()
+    const index = tabs.findIndex((tab) => tab.id === activeTabId)
+    get().switchTab(tabs[(index + offset + tabs.length) % tabs.length].id)
+  },
   switchTab: (tabId) =>
     set((state) => {
       if (tabId === state.activeTabId) return {}
@@ -1107,6 +1167,25 @@ export const useDocumentStore = create<DocumentState>()((set, get) => ({
   openPath: async (filePath) => {
     try {
       const result = await window.api.openPath(filePath)
+      get().loadDocument(
+        result.filePath,
+        result.content,
+        result.recoveredFromAutosave,
+        result.mtimeMs
+      )
+      return true
+    } catch (err) {
+      set({ error: errorMessage(err) })
+      return false
+    }
+  },
+  openDroppedFile: async (file) => {
+    try {
+      const result = await window.api.openDroppedFile(file)
+      if (!result) {
+        set({ error: `Could not open ${file.name}.` })
+        return false
+      }
       get().loadDocument(
         result.filePath,
         result.content,

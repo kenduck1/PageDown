@@ -16,6 +16,7 @@ import { getLatestSnapshot, MTIME_TOLERANCE_MS } from './version-history'
 // one pure, already-exported, already-unit-tested function doesn't add any
 // new runtime dependency this module doesn't already have (file-io.ts
 // already imports `dialog` from 'electron').
+import { suggestSavePath } from './suggest-save-path'
 import { sniffImageContentType } from './pagination-window'
 
 // Re-exported so src/main/index.ts imports every file-I/O primitive from one
@@ -187,13 +188,14 @@ export async function saveFile(
   win: BrowserWindow,
   filePath: string | null,
   content: string,
-  expectedMtimeMs: number | null
+  expectedMtimeMs: number | null,
+  saveAsFrom: string | null = null
 ): Promise<SaveFileResult | null> {
   let targetPath = filePath
   if (targetPath === null) {
     const result = await dialog.showSaveDialog({
       filters: MARKDOWN_FILTERS,
-      defaultPath: 'Untitled.md'
+      defaultPath: suggestSavePath(content, saveAsFrom, 'md', 'Untitled')
     })
     if (result.canceled || !result.filePath) return null
     targetPath = result.filePath
@@ -237,7 +239,8 @@ export async function saveFileToKnownOrChosenPath(
   userDataDir: string,
   filePath: string | null,
   content: string,
-  expectedMtimeMs: number | null
+  expectedMtimeMs: number | null,
+  saveAsFrom: string | null = null
 ): Promise<SaveFileResult | null> {
   if (filePath !== null && !(await isKnownPath(userDataDir, filePath))) {
     // filePath isn't (or is no longer) in the allowlist -- rather than
@@ -249,9 +252,9 @@ export async function saveFileToKnownOrChosenPath(
     // No conflict check applies to a Save-As target either -- it's a fresh
     // path the user is about to pick via a native dialog, not one this app
     // has any prior mtime baseline for.
-    return saveFile(win, null, content, null)
+    return saveFile(win, null, content, null, filePath)
   }
-  return saveFile(win, filePath, content, expectedMtimeMs)
+  return saveFile(win, filePath, content, expectedMtimeMs, saveAsFrom)
 }
 
 export type SaveDroppedImageResult = { relativePath: string } | { error: string }

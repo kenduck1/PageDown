@@ -145,6 +145,9 @@ native dialog or is already in the persisted recents allowlist. Two real
 vulnerabilities — arbitrary file read via `openPath`, arbitrary write via
 `save` — existed before this check. There is a fourth trust source: a path
 delivered by the OS via file association, which is unforgeable by a renderer.
+And a fifth: a Markdown file dropped on the window, whose path the _preload_
+reads with `webUtils.getPathForFile`. The renderer hands over a `File`, never a
+string, and a `File` built in script has no path.
 
 **Local assets resolve only through a per-call token registry.** The
 `pagedown-render://` protocol handler symlink-resolves both sides with

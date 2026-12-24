@@ -131,6 +131,17 @@ export interface FileApi {
     recoveredFromAutosave: boolean
     mtimeMs: number
   }>
+  // Opens a .md file dropped on the window. Null when the File has no real path
+  // on disk (built in script) or is not a readable Markdown file.
+  openDroppedFile: (file: File) => Promise<{
+    filePath: string
+    content: string
+    recoveredFromAutosave: boolean
+    mtimeMs: number
+  } | null>
+  // saveAsFrom is the document's current path on a Save As. It only seeds the
+  // dialog's suggested name and folder; nothing is written to it.
+  //
   // expectedMtimeMs is the mtime baseline from the last open/save of this
   // path (null when there is none, e.g. a brand-new document) -- used to
   // detect an external change since that baseline. A conflict resolved via
@@ -140,7 +151,8 @@ export interface FileApi {
   saveFile: (
     filePath: string | null,
     content: string,
-    expectedMtimeMs?: number | null
+    expectedMtimeMs?: number | null,
+    saveAsFrom?: string | null
   ) => Promise<{ filePath: string; mtimeMs: number; reloadedContent?: string } | null>
   getRecentFiles: () => Promise<RecentFileEntry[]>
   // Product-completeness audit 0.6 ("Remove from recents" / "Clear recents").

@@ -93,12 +93,12 @@ describe('exportDocumentToDocx', () => {
     expect(readDocxDocumentXml(written)).toContain('Title')
   })
 
-  it('offers a .docx filter and a sensible default filename', async () => {
+  it('offers a .docx filter and a default filename taken from the document', async () => {
     await exportDocumentToDocx(fakeWindow, 'Hi\n')
     expect(showSaveDialog).toHaveBeenCalledWith(
       fakeWindow,
       expect.objectContaining({
-        defaultPath: 'document.docx',
+        defaultPath: 'Hi.docx',
         filters: [{ name: 'Word Document', extensions: ['docx'] }]
       })
     )

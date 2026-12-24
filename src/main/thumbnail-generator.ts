@@ -125,6 +125,9 @@ function getHarness(): Promise<PaginationHarness> {
       // getThumbnail call creates a fresh harness instead of silently
       // failing every cache-miss request for the rest of the app session
       // against a dead view.
+      // Windows and Linux draw classic scrollbars, which the capture would
+      // otherwise bake into every thumbnail as a grey bar.
+      void harness.view.webContents.insertCSS('::-webkit-scrollbar { display: none }')
       harness.view.webContents.once('destroyed', () => {
         harnessPromise = null
       })

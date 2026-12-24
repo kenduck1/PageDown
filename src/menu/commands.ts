@@ -43,6 +43,7 @@ export const MENU_COMMANDS = [
   // accelerator had to move to make room for this one at the conventional
   // CmdOrCtrl+W slot.
   'file:closeTab',
+  'file:reopenClosedTab',
   'file:exportPdf',
   // Added by the single-row-toolbar pass, alongside `file:pageSetup` below.
   // Both name a control that USED to exist only as a toolbar icon button and
@@ -77,6 +78,8 @@ export const MENU_COMMANDS = [
   'view:zoomOut',
   'view:zoomReset',
   'view:toggleSidebar',
+  'view:nextTab',
+  'view:previousTab',
   'app:preferences',
   'app:shortcuts'
 ] as const

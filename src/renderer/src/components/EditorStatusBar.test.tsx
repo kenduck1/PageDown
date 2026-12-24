@@ -8,6 +8,7 @@ beforeEach(() => {
   window.api = {
     openFile: vi.fn(),
     openPath: vi.fn(),
+    openDroppedFile: vi.fn(),
     saveFile: vi.fn(),
     getRecentFiles: vi.fn(),
     removeRecentFile: vi.fn(),
@@ -546,5 +547,15 @@ describe('EditorStatusBar split-preview error', () => {
     expect(status).toHaveTextContent('Preview may be out of date')
     expect(status).toHaveAttribute('aria-live', 'polite')
     expect(status).toHaveAttribute('title', 'Pagination harness timed out waiting for a result')
+  })
+})
+
+describe('EditorStatusBar selection count', () => {
+  it('shows the selected words against the total, and only while text is selected', () => {
+    renderBar({ content: 'one two three four', selectedText: 'two three' })
+    expect(screen.getByText('2 of 4 words')).toBeInTheDocument()
+    cleanup()
+    renderBar({ content: 'one two three four', selectedText: '' })
+    expect(screen.getByText('4 words')).toBeInTheDocument()
   })
 })

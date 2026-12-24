@@ -8,6 +8,7 @@ import {
   useState
 } from 'react'
 import SourceHighlightLayer from './SourceHighlightLayer'
+import { asPastedUrl, pastedImageFiles } from '../lib/paste-text'
 
 interface SourceEditorProps {
   content: string
@@ -18,6 +19,8 @@ interface SourceEditorProps {
   // that predates this feature keeps compiling unchanged.
   onDropImage?: (file: File) => Promise<{ relativePath: string } | { error: string }>
   onError?: (message: string) => void
+  /** The selected text, or '' when the selection is just a caret. */
+  onSelectionTextChange?: (text: string) => void
 }
 
 // Find & Replace drives this surface through the real DOM node rather than
@@ -98,7 +101,7 @@ export interface SourceEditorHandle {
 // binding above, which remains the only way content flows INTO this
 // component.
 const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(function SourceEditor(
-  { content, onChange, onDropImage, onError },
+  { content, onChange, onDropImage, onError, onSelectionTextChange },
   ref
 ) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -258,6 +261,27 @@ const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(function 
   // later sibling, paints above it: the mirror shows through the textarea's
   // transparent text, while the textarea keeps every hit test, the caret and
   // the selection.
+  // Text is Markdown source already, so it is left to the browser. Only the
+  // two things a textarea cannot do are handled: an image, and a URL pasted
+  // over selected text.
+  const handlePaste = (event: React.ClipboardEvent<HTMLTextAreaElement>): void => {
+    const textarea = event.currentTarget
+    const images = onDropImage ? pastedImageFiles(event.clipboardData) : []
+    if (images.length > 0) {
+      event.preventDefault()
+      void insertDroppedImages(images, textarea.selectionEnd)
+      return
+    }
+    const url = asPastedUrl(event.clipboardData.getData('text/plain'))
+    const selected = textarea.value.slice(textarea.selectionStart, textarea.selectionEnd)
+    if (!url || selected.trim() === '' || /[\n[\]]/.test(selected) || asPastedUrl(selected)) return
+    event.preventDefault()
+    // execCommand rather than a store write: it is the only way to edit a
+    // textarea that keeps the browser's own undo stack intact.
+    const target = /[()]/.test(url) ? `<${url}>` : url
+    document.execCommand('insertText', false, `[${selected}](${target})`)
+  }
+
   return (
     <div
       ref={shellRef}
@@ -272,6 +296,11 @@ const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(function 
         onChange={(event) => onChange(event.target.value)}
         onScroll={syncMirror}
         onDrop={handleDrop}
+        onPaste={handlePaste}
+        onSelect={(event) => {
+          const { value, selectionStart, selectionEnd } = event.currentTarget
+          onSelectionTextChange?.(value.slice(selectionStart, selectionEnd))
+        }}
         // An IME composition paints uncommitted text inside the textarea
         // itself, where the mirror cannot see it -- see source-editor.css's
         // .pagedown-source-composing rules for why that would otherwise make

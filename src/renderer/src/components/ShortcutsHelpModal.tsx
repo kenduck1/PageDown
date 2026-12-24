@@ -108,6 +108,9 @@ const CATEGORIES: ShortcutCategory[] = [
       // against shipping.
       { keys: `${MOD}W`, description: 'Close tab' },
       { keys: `${MOD}${SHIFT}W`, description: 'Close window' },
+      { keys: `${MOD}${SHIFT}T`, description: 'Reopen closed tab' },
+      { keys: 'Ctrl ⇥', description: 'Next tab' },
+      { keys: `Ctrl ${SHIFT}⇥`, description: 'Previous tab' },
       // The tab bar's own keyboard reordering (EditorTabBar.tsx's per-tab
       // onKeyDown). It was missing here, which matters more than a missing
       // entry usually would: this modal claims to be a COMPLETE reference,
@@ -162,6 +165,10 @@ const CATEGORIES: ShortcutCategory[] = [
     shortcuts: [
       { keys: `${MOD}Z`, description: 'Undo' },
       { keys: `${MOD}${SHIFT}Z`, description: 'Redo' },
+      {
+        keys: IS_MAC ? `${ALT}${SHIFT}⌘V` : `Ctrl${SHIFT}V`,
+        description: 'Paste as plain text (no Markdown or link conversion)'
+      },
       { keys: `${MOD}${SHIFT}M`, description: 'Add comment' },
       { keys: '/', description: 'Slash command menu (start of a block, or after whitespace)' }
     ]
@@ -172,6 +179,7 @@ const CATEGORIES: ShortcutCategory[] = [
       { keys: `${MOD}B`, description: 'Bold' },
       { keys: `${MOD}I`, description: 'Italic' },
       { keys: `${MOD}E`, description: 'Inline code' },
+      { keys: `${MOD}K`, description: 'Insert or edit link' },
       { keys: `${MOD}${ALT}X`, description: 'Strikethrough' },
       { keys: `${MOD}${SHIFT}B`, description: 'Blockquote' }
     ]

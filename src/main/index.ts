@@ -1281,6 +1281,19 @@ app.whenReady().then(async () => {
     return result
   })
 
+  // A Markdown file dropped on the window. The path is produced by the
+  // preload's webUtils.getPathForFile, not by renderer code (see that entry),
+  // and gets the same checks as a path the OS hands over on a double-click.
+  ipcMain.handle('file:openDropped', async (_event, rawPath: unknown) => {
+    const filePath = typeof rawPath === 'string' ? await resolveOsOpenedMarkdownPath(rawPath) : null
+    if (!filePath) return null
+    const userDataDir = app.getPath('userData')
+    const result = await readFileByPath(filePath, userDataDir)
+    await addRecentFile(userDataDir, filePath)
+    void refreshApplicationMenu()
+    return result
+  })
+
   ipcMain.handle('file:openPath', async (_event, filePath: string) => {
     const userDataDir = app.getPath('userData')
     if (!(await isKnownPath(userDataDir, filePath))) {
@@ -1299,7 +1312,13 @@ app.whenReady().then(async () => {
 
   ipcMain.handle(
     'file:save',
-    async (event, filePath: string | null, content: string, expectedMtimeMs: number | null) => {
+    async (
+      event,
+      filePath: string | null,
+      content: string,
+      expectedMtimeMs: number | null,
+      saveAsFrom: string | null = null
+    ) => {
       const userDataDir = app.getPath('userData')
       // `mainWindow` is declared further down in this same app.whenReady()
       // closure -- safe to reference here (this callback only ever RUNS on a
@@ -1312,7 +1331,8 @@ app.whenReady().then(async () => {
         userDataDir,
         filePath,
         content,
-        expectedMtimeMs
+        expectedMtimeMs,
+        saveAsFrom
       )
       if (result) {
         try {

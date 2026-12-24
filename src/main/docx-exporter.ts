@@ -18,6 +18,7 @@ import {
 } from '../export/markdown-to-docx'
 import { readImageDimensions } from '../export/docx-image'
 import { resolveLocalImageDataUri } from './inline-local-images'
+import { suggestSavePath } from './suggest-save-path'
 
 // `data:<mime>;base64,<payload>` -- the exact shape resolveLocalImageDataUri
 // produces, matched narrowly rather than with a permissive parser because this
@@ -111,7 +112,7 @@ export async function exportDocumentToDocx(
 ): Promise<{ filePath: string } | null> {
   const result = await dialog.showSaveDialog(win, {
     filters: [{ name: 'Word Document', extensions: ['docx'] }],
-    defaultPath: 'document.docx'
+    defaultPath: suggestSavePath(content, documentPath ?? null, 'docx', 'document')
   })
   if (result.canceled || !result.filePath) return null
 

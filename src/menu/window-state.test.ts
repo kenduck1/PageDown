@@ -17,6 +17,8 @@ describe('coerceWindowUiState', () => {
       // to be able to render their live state.
       splitLeftMode: 'source',
       splitFollowEnabled: false,
+      canReopenTab: true,
+      hasMultipleTabs: true,
       fileName: 'report.md',
       isDirty: true,
       openFilePaths: ['/tmp/docs/report.md', '/tmp/docs/notes.md']
@@ -53,6 +55,8 @@ describe('coerceWindowUiState', () => {
       viewMode: 'format',
       splitLeftMode: 'format',
       splitFollowEnabled: true,
+      canReopenTab: false,
+      hasMultipleTabs: false,
       fileName: null,
       isDirty: false,
       openFilePaths: []
