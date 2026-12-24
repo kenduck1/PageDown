@@ -1213,7 +1213,7 @@ describe('MilkdownEditor', () => {
     expect(proseMirror.innerHTML).toBe('<p>Hello<em>X</em></p>')
   })
 
-  it('insertLink(href) at a collapsed cursor sets a stored mark: the next typed character renders inside a real <a href>', async () => {
+  it('insertLink(href) at a collapsed cursor inserts the URL as visible linked text', async () => {
     const onChange = vi.fn()
     const onError = vi.fn()
     const ref = createRef<MilkdownEditorHandle>()
@@ -1232,18 +1232,14 @@ describe('MilkdownEditor', () => {
       if (!el) throw new Error('not mounted yet')
       return el as HTMLElement
     })
-    const p = proseMirror.querySelector('p')
-    if (!p?.firstChild) throw new Error('expected a text node inside the mounted p')
 
     ref.current?.insertLink('https://example.com')
-    p.firstChild.textContent = `${p.firstChild.textContent}X`
 
-    await waitFor(() => {
-      expect(proseMirror.querySelector('a')?.textContent).toBe('X')
-    })
-    const link = proseMirror.querySelector('a')
-    expect(link?.getAttribute('href')).toBe('https://example.com')
-    expect(proseMirror.innerHTML).toBe('<p>Hello<a href="https://example.com">X</a></p>')
+    // It used to only arm a stored mark, so submitting the link popover with
+    // nothing selected looked like it had done nothing.
+    expect(proseMirror.innerHTML).toBe(
+      '<p><a href="https://example.com">https://example.com</a>Hello</p>'
+    )
   })
 
   // The block-level command tests below rely on the editor's OWN default

@@ -33,6 +33,7 @@ import documentTypographyCss from '../typography/document-typography.css?raw'
 import sourceSerif4Path from '../renderer/src/assets/fonts/source-serif-4-variable.woff2?asset'
 import interVariablePath from '../renderer/src/assets/fonts/inter-variable.woff2?asset'
 import sourceCodeProPath from '../renderer/src/assets/fonts/source-code-pro-variable.woff2?asset'
+import { suggestSavePath } from './suggest-save-path'
 
 // Reads exactly the fonts THIS export actually needs -- the active body
 // family only (never both), and the mono face only when `hasCode` -- same
@@ -87,7 +88,7 @@ export async function exportDocumentToHtml(
 ): Promise<{ filePath: string } | null> {
   const result = await dialog.showSaveDialog(win, {
     filters: [{ name: 'HTML', extensions: ['html'] }],
-    defaultPath: 'document.html'
+    defaultPath: suggestSavePath(content, documentPath ?? null, 'html', 'document')
   })
   if (result.canceled || !result.filePath) return null
 

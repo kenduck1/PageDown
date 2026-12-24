@@ -66,7 +66,7 @@ function TemplateCard({
     >
       <div className="mb-2 flex h-[140px] w-full items-center justify-center overflow-hidden rounded-sm bg-canvas">
         {thumbnail.dataUrl && (
-          <img src={thumbnail.dataUrl} alt="" className="h-full w-full object-cover" />
+          <img src={thumbnail.dataUrl} alt="" className="h-full w-full object-cover object-top" />
         )}
       </div>
       <span className="text-12-5 font-semibold text-text-primary">{template.title}</span>
@@ -114,7 +114,7 @@ function RecentRow({
       <button onClick={onSelect} className="flex flex-1 items-center gap-3 text-left">
         <div className="h-[52px] w-[40px] flex-shrink-0 overflow-hidden rounded-sm bg-canvas">
           {thumbnail.dataUrl && (
-            <img src={thumbnail.dataUrl} alt="" className="h-full w-full object-cover" />
+            <img src={thumbnail.dataUrl} alt="" className="h-full w-full object-cover object-top" />
           )}
         </div>
         <div className="flex flex-1 flex-col">

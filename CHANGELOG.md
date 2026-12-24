@@ -6,6 +6,35 @@ This project is pre-1.0: minor versions may contain breaking changes, and the
 Markdown a document round-trips to is not yet frozen (see the note on
 normalisation under 0.1.0).
 
+## Unreleased
+
+### Added
+
+- **Paste understands Markdown.** Pasting Markdown source into the Format
+  canvas now produces real headings, lists, tables and emphasis; it used to
+  insert the raw symbols and save them escaped (`\# Title`). Ordinary prose is
+  left alone, and pasting with Shift held pastes literally.
+- **Paste a screenshot** or copied image into a saved document. It is written
+  next to the document, exactly as a dropped image is.
+- **Paste a URL over selected text** to link it. With nothing selected, a
+  pasted URL becomes a working link.
+- `Cmd/Ctrl+K` inserts or edits a link.
+- **Reopen Closed Tab** (`Cmd/Ctrl+Shift+T`), including a never-saved document
+  closed with "Don't Save". Next/Previous Tab (`Ctrl+Tab`, `Ctrl+Shift+Tab`).
+- Drop a `.md` file anywhere on the window to open it.
+- The status bar counts the words in the current selection.
+
+### Fixed
+
+- Save, Save As and every export suggest a real filename, from the document's
+  own name or its first line, instead of always `Untitled` or `document`.
+  Exports open in the document's folder.
+- Address blocks in the Letter and Cover Letter templates printed as one
+  run-on line.
+- Submitting a URL in the link popover with nothing selected did nothing.
+- Home-screen thumbnails cut off the top of the page, hiding the title,
+  and on Windows and Linux included a scrollbar.
+
 ## 0.1.1 — 2026-08-18
 
 macOS builds are now **signed and notarized**, and open normally on first

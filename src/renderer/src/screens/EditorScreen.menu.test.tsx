@@ -103,6 +103,7 @@ beforeEach(() => {
   window.api = {
     openFile: vi.fn(),
     openPath: vi.fn(),
+    openDroppedFile: vi.fn(),
     saveFile: vi.fn().mockResolvedValue({ filePath: '/tmp/report.md', mtimeMs: 1000 }),
     getRecentFiles: vi.fn(),
     removeRecentFile: vi.fn(),
@@ -197,7 +198,7 @@ describe('EditorScreen: application-menu commands', () => {
 
     expect(mockEditorHandle.flush).toHaveBeenCalled()
     await vi.waitFor(() => {
-      expect(window.api.saveFile).toHaveBeenCalledWith(null, '# Report', null)
+      expect(window.api.saveFile).toHaveBeenCalledWith(null, '# Report', null, '/tmp/report.md')
     })
   })
 

@@ -151,6 +151,8 @@ export interface EditorStatusBarProps {
    * `onRenderError` prop for the source of truth.
    */
   splitPreviewError?: string | null
+  /** The text selected on the live editing surface; '' when nothing is. */
+  selectedText?: string
 }
 
 function ChevronLeftIcon(): React.JSX.Element {
@@ -243,12 +245,19 @@ function EditorStatusBar({
   zoom,
   onZoomChange,
   zoomEnabled = true,
-  splitPreviewError
+  splitPreviewError,
+  selectedText = ''
 }: EditorStatusBarProps): React.JSX.Element {
   const debouncedContent = useDebouncedValue(content, STATS_DEBOUNCE_MS)
   const { words: wordCount, characters: characterCount } = useMemo(
     () => analyzeText(debouncedContent),
     [debouncedContent]
+  )
+  // Debounced like the totals: a drag-select reports a change per mouse move.
+  const debouncedSelection = useDebouncedValue(selectedText, STATS_DEBOUNCE_MS)
+  const selectedWordCount = useMemo(
+    () => (debouncedSelection.trim() === '' ? 0 : analyzeText(debouncedSelection).words),
+    [debouncedSelection]
   )
   const [jumpDraft, setJumpDraft] = useState<string | null>(null)
   // A controlled `<select>` whose `value` is not among its own options renders
@@ -396,6 +405,7 @@ function EditorStatusBar({
       and each real span already reads as a complete, self-contained
       phrase in sequence without needing "and" or a spoken dot between them. */}
       <span>
+        {selectedWordCount > 0 && `${selectedWordCount} of `}
         {wordCount} {wordCount === 1 ? 'word' : 'words'}
       </span>
       <span aria-hidden="true" className="text-text-tertiary">

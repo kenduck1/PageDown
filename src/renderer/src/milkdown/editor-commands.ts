@@ -44,6 +44,7 @@ import {
   replaceAllMatchesIn,
   type FindStateInput
 } from './find-plugin'
+import { pasteUrlTransaction } from './paste-plugin'
 import { setComposerTargetIn } from './composer-target-plugin'
 import {
   findAncestorListType,
@@ -544,6 +545,17 @@ export function buildEditorCommands(editor: Editor): EditorCommands {
         // See EditorCommands.insertLink's own doc comment for the destructive
         // toggleMark behaviour this branch exists to avoid.
         const hasLink = markActive(view.state, view.state.schema.marks.link)
+        // With nothing selected there is no text to carry the mark, and
+        // toggleMark would only arm it for the next typed character -- the
+        // user submits a URL and sees nothing happen. Insert it as its own
+        // text instead.
+        if (!hasLink && view.state.selection.empty) {
+          const tr = pasteUrlTransaction(view.state, href)
+          if (tr) {
+            view.dispatch(tr)
+            return true
+          }
+        }
         const key = hasLink ? updateLinkCommand.key : toggleLinkCommand.key
         return callCommand(key, { href })(ctx)
       })

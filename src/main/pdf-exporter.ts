@@ -12,6 +12,7 @@ import { exportToPdf } from '../export/export-pdf'
 import { resolvePageConfig } from '../markdown/page-config'
 import { computePageGeometry, type PageGeometry } from '../typography/page-geometry'
 import { resolveDocumentStyle } from '../typography/document-style'
+import { suggestSavePath } from './suggest-save-path'
 
 // --- Fix-round finding (verified empirically, not theorized) --------------
 //
@@ -197,7 +198,7 @@ export async function exportDocumentToPdf(
 ): Promise<{ filePath: string } | null> {
   const result = await dialog.showSaveDialog(win, {
     filters: [{ name: 'PDF', extensions: ['pdf'] }],
-    defaultPath: 'document.pdf'
+    defaultPath: suggestSavePath(content, documentPath ?? null, 'pdf', 'document')
   })
   if (result.canceled || !result.filePath) return null
 

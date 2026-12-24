@@ -271,6 +271,14 @@ function EditorScreen(): React.JSX.Element {
   // `measure` doc comment). Sharing one reader rather than giving the
   // composers a second copy is the same rule findAncestorListType follows: an
   // anchor computed two ways is an anchor that can disagree with itself.
+  // For the status bar's "12 of 334 words". Tagged with the revision it was
+  // read in, like selectionRevision above, so a tab or mode switch drops it.
+  const [selectedText, setSelectedText] = useState({ revision, text: '' })
+  const reportSelectedText = useCallback((text: string): void => {
+    const next = { revision: useDocumentStore.getState().revision, text }
+    setSelectedText((prev) => (prev.text === text && prev.revision === next.revision ? prev : next))
+  }, [])
+
   const readSelectionGeometry = useCallback((): { anchor: Rect | null; safe: Rect | null } => {
     // getTableRect FIRST, falling back to the selection rect. It returns
     // non-null only for a COLLAPSED selection inside a table -- the one case
@@ -298,10 +306,13 @@ function EditorScreen(): React.JSX.Element {
   const handleSelectionChanged = useCallback(
     (snapshot: SelectionSnapshot | null): void => {
       setSelectionSnapshot(snapshot)
+      reportSelectedText(
+        snapshot && !snapshot.empty ? (editorRef.current?.getSelectedText() ?? '') : ''
+      )
       setSelectionRevision(useDocumentStore.getState().revision)
       measureSelectionGeometry()
     },
-    [measureSelectionGeometry]
+    [measureSelectionGeometry, reportSelectedText]
   )
 
   // The snapshot, but only while it still describes the editor that is
@@ -465,6 +476,21 @@ function EditorScreen(): React.JSX.Element {
         event.preventDefault()
         useAppStore.getState().openCommentComposer()
       }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
+  // Cmd/Ctrl+K: insert or edit a link, the binding every word processor uses.
+  // A window listener for the same reason Cmd+Shift+M above is one, but gated
+  // on the canvas being mounted: Source mode has no composer target.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return
+      if (event.key.toLowerCase() !== 'k' || !editorRef.current) return
+      event.preventDefault()
+      editorRef.current.closeSlashMenu()
+      useAppStore.getState().openLinkComposer()
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
@@ -905,6 +931,8 @@ function EditorScreen(): React.JSX.Element {
     // the moment it actually fires is what handleRequestCloseTab's own
     // internal re-reads already assume of their caller.
     'file:closeTab': () => void handleRequestCloseTab(useDocumentStore.getState().activeTabId),
+    'view:nextTab': () => useDocumentStore.getState().cycleTab(1),
+    'view:previousTab': () => useDocumentStore.getState().cycleTab(-1),
     'edit:find': () =>
       openFindFromShortcut(
         { getSelectedText: findController.getSelectedText, queryInputRef: findQueryInputRef },
@@ -1628,6 +1656,7 @@ function EditorScreen(): React.JSX.Element {
       onChange={(value) => updateContentForTab(activeTabId, value)}
       onDropImage={saveDroppedImage}
       onError={(message) => useDocumentStore.setState({ error: message })}
+      onSelectionTextChange={reportSelectedText}
     />
   )
 
@@ -2184,6 +2213,7 @@ function EditorScreen(): React.JSX.Element {
         // instead of the readout vanishing and reappearing on every mode
         // switch.
         zoomEnabled={zoomApplies}
+        selectedText={selectedText.revision === revision ? selectedText.text : ''}
         splitPreviewError={viewMode === 'split' ? splitPreviewError : null}
       />
       <PageSetupModal

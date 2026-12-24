@@ -55,6 +55,7 @@ vi.mock('./pagination-window', () => ({
       webContents: {
         once: vi.fn(),
         // The two-rAF paint wait inside getThumbnail.
+        insertCSS: vi.fn().mockResolvedValue(''),
         executeJavaScript: vi.fn(async () => undefined),
         capturePage: mocks.capturePage
       }

@@ -6,6 +6,7 @@ beforeEach(() => {
   window.api = {
     openFile: vi.fn(),
     openPath: vi.fn(),
+    openDroppedFile: vi.fn(),
     saveFile: vi.fn(),
     getRecentFiles: vi.fn(),
     removeRecentFile: vi.fn(),

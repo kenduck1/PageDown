@@ -24,6 +24,7 @@ beforeEach(() => {
   window.api = {
     openFile: vi.fn(),
     openPath: vi.fn(),
+    openDroppedFile: vi.fn(),
     saveFile: vi.fn(),
     getRecentFiles: vi.fn().mockResolvedValue([]),
     removeRecentFile: vi.fn(),
@@ -289,6 +290,8 @@ describe('App', () => {
         // live state, and this window-state report is its only source.
         splitLeftMode: 'format',
         splitFollowEnabled: true,
+        canReopenTab: false,
+        hasMultipleTabs: false,
         fileName: null,
         isDirty: false,
         // The store's own always-present blank tab has no path, so there is
@@ -312,6 +315,8 @@ describe('App', () => {
         viewMode: 'source',
         splitLeftMode: 'format',
         splitFollowEnabled: true,
+        canReopenTab: false,
+        hasMultipleTabs: false,
         fileName: 'report.md',
         isDirty: true,
         // The mirror fields alone were set above, not a real tab, so the tab

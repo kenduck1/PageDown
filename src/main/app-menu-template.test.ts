@@ -711,3 +711,24 @@ describe('buildAppMenuTemplate: command dispatch', () => {
     ])
   })
 })
+
+describe('tab items', () => {
+  it('enables each only when it can do something', () => {
+    const items = (state: WindowUiState): (boolean | undefined)[] => {
+      const { template } = build({ state })
+      return [
+        itemIn(submenuOf(template, 'File'), 'Reopen Closed Tab').enabled,
+        itemIn(submenuOf(template, 'Window'), 'Next Tab').enabled,
+        itemIn(submenuOf(template, 'Window'), 'Previous Tab').enabled
+      ]
+    }
+    expect(items(EDITING)).toEqual([false, false, false])
+    expect(items({ ...EDITING, canReopenTab: true, hasMultipleTabs: true })).toEqual([
+      true,
+      true,
+      true
+    ])
+    // Reopening still works from Home, where no document is on screen.
+    expect(items({ ...EDITING, documentOpen: false, canReopenTab: true })[0]).toBe(true)
+  })
+})

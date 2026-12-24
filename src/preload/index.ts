@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 import type { Preferences } from '../main/preferences'
 import {
@@ -25,8 +25,19 @@ import {
 const api = {
   openFile: () => ipcRenderer.invoke('file:open'),
   openPath: (filePath: string) => ipcRenderer.invoke('file:openPath', filePath),
-  saveFile: (filePath: string | null, content: string, expectedMtimeMs: number | null = null) =>
-    ipcRenderer.invoke('file:save', filePath, content, expectedMtimeMs),
+  // Takes the File, never a path. webUtils.getPathForFile only yields a path
+  // for a file the user really dragged in from the OS; for a File built in
+  // script it returns ''. So this cannot be used to name an arbitrary file.
+  openDroppedFile: (file: File) => {
+    const filePath = webUtils.getPathForFile(file)
+    return filePath ? ipcRenderer.invoke('file:openDropped', filePath) : Promise.resolve(null)
+  },
+  saveFile: (
+    filePath: string | null,
+    content: string,
+    expectedMtimeMs: number | null = null,
+    saveAsFrom: string | null = null
+  ) => ipcRenderer.invoke('file:save', filePath, content, expectedMtimeMs, saveAsFrom),
   getRecentFiles: () => ipcRenderer.invoke('file:getRecents'),
   // Product-completeness audit 0.6. Both only ever narrow the isKnownPath
   // allowlist (see the main-process handlers' own comments) -- removeRecent
